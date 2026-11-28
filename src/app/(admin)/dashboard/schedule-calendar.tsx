@@ -2,8 +2,9 @@
 
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useMemo, useState } from "react";
-import { classColor } from "./schedule-colors";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { classColorTokens } from "./schedule-colors";
 import { dayKey } from "./schedule-gantt";
 
 export type ScheduleMeeting = {
@@ -11,14 +12,20 @@ export type ScheduleMeeting = {
   topic: string;
   className: string;
   scheduledAt: string;
+  classCode?: string;
+  status?: string;
 };
 
 const WEEKDAY_HEADERS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 export default function ScheduleCalendar({
   meetings,
+  selectedDate,
+  onSelectDate,
 }: {
   meetings: ScheduleMeeting[];
+  selectedDate?: string;
+  onSelectDate?: (dayKey: string) => void;
 }) {
   const now = new Date();
   const today = dayKey(now);
@@ -26,7 +33,28 @@ export default function ScheduleCalendar({
     year: now.getFullYear(),
     month: now.getMonth(),
   });
-  const [selected, setSelected] = useState(today);
+  const [internalSelected, setInternalSelected] = useState(today);
+  const selected = selectedDate ?? internalSelected;
+
+  useEffect(() => {
+    if (!selectedDate) return;
+    const parsed = new Date(`${selectedDate}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return;
+    setCursor((current) =>
+      current.year === parsed.getFullYear() &&
+      current.month === parsed.getMonth()
+        ? current
+        : { year: parsed.getFullYear(), month: parsed.getMonth() },
+    );
+  }, [selectedDate]);
+
+  function selectDay(key: string) {
+    if (onSelectDate) {
+      onSelectDate(key);
+    } else {
+      setInternalSelected(key);
+    }
+  }
 
   const byDay = useMemo(() => {
     const map = new Map<string, ScheduleMeeting[]>();
@@ -78,15 +106,20 @@ export default function ScheduleCalendar({
   }
 
   return (
-    <section aria-label="Schedule calendar" className="flex flex-col">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-lg font-semibold tracking-tight">{monthLabel}</h2>
-        <div className="ml-auto flex items-center gap-0.5">
+    <section
+      aria-label="Schedule calendar"
+      className="flex min-h-0 flex-col bg-muted/15 p-4 lg:h-full"
+    >
+      <div className="flex shrink-0 items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          {monthLabel}
+        </h2>
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             aria-label="Previous month"
             onClick={() => moveMonth(-1)}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-600 hover:bg-stone-100"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} size={14} strokeWidth={2} />
           </button>
@@ -94,83 +127,130 @@ export default function ScheduleCalendar({
             type="button"
             aria-label="Next month"
             onClick={() => moveMonth(1)}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-stone-600 hover:bg-stone-100"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-ring inline-flex size-7 items-center justify-center rounded-md transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
           >
             <HugeiconsIcon icon={ArrowRight01Icon} size={14} strokeWidth={2} />
           </button>
         </div>
       </div>
-      <div className="mt-2 grid grid-cols-7 gap-y-0.5">
+
+      <div className="mt-3 grid shrink-0 grid-cols-7 gap-1">
         {WEEKDAY_HEADERS.map((label) => (
           <p
             key={label}
-            className="text-muted-foreground pb-1 text-center text-[10px] font-medium"
+            className="text-muted-foreground pb-1 text-center text-[11px] font-medium"
           >
             {label}
           </p>
         ))}
         {cells.map(({ key: cellKey, date }) => {
           if (!date) {
-            return <span key={cellKey} />;
+            return <span key={cellKey} className="h-8" />;
           }
           const key = dayKey(date);
           const count = byDay.get(key)?.length ?? 0;
           const isToday = key === today;
           const isSelected = key === selected;
+          const dotCount = Math.min(count, 3);
           return (
             <button
               key={key}
               type="button"
-              onClick={() => setSelected(key)}
+              onClick={() => selectDay(key)}
+              aria-pressed={isSelected}
               aria-label={`${date.getDate()}${count > 0 ? `, ${count} scheduled` : ""}`}
-              className={`mx-auto flex h-9 w-9 flex-col items-center justify-center gap-0.5 rounded-full text-xs tabular-nums ${isSelected ? "bg-foreground text-background font-semibold" : "text-stone-700 hover:bg-stone-100"} ${isToday && !isSelected ? "ring-2 ring-amber-400 ring-inset" : ""}`}
+              className={`focus-visible:ring-ring flex h-8 w-full flex-col items-center justify-center gap-0.5 rounded-lg text-xs tabular-nums transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none ${
+                isSelected
+                  ? "bg-primary text-primary-foreground font-semibold shadow-2xs"
+                  : isToday
+                    ? "bg-primary/10 text-primary font-semibold ring-1 ring-inset ring-primary/25 hover:bg-primary/15"
+                    : "text-foreground/85 hover:bg-muted"
+              }`}
             >
-              {date.getDate()}
+              <span className="leading-none">{date.getDate()}</span>
               <span
+                className="flex h-1 items-center gap-0.5"
                 aria-hidden="true"
-                style={{ width: count > 0 ? 4 + Math.min(count, 4) * 3 : 0 }}
-                className={`h-1 rounded-full ${isSelected ? "bg-background" : "bg-amber-500"}`}
-              />
+              >
+                {["dot-1", "dot-2", "dot-3"].slice(0, dotCount).map((dotId) => (
+                  <span
+                    key={dotId}
+                    className={`size-1 rounded-full ${
+                      isSelected ? "bg-primary-foreground/90" : "bg-primary"
+                    }`}
+                  />
+                ))}
+              </span>
             </button>
           );
         })}
       </div>
-      <div className="mt-3 border-t pt-2">
-        <p className="text-xs font-semibold">
-          {new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "short",
-          })}
-        </p>
+
+      <div className="border-border/80 mt-4 flex min-h-0 flex-1 flex-col border-t pt-3">
+        <div className="flex shrink-0 items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-foreground">
+            {new Date(`${selected}T00:00:00`).toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "short",
+            })}
+          </p>
+          <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[11px] font-medium tabular-nums">
+            {selectedMeetings.length}
+          </span>
+        </div>
         {selectedMeetings.length === 0 ? (
-          <p className="text-muted-foreground py-1.5 text-xs">
+          <p className="text-muted-foreground py-3 text-xs">
             No meetings this day.
           </p>
         ) : (
-          <ul className="mt-1.5 flex max-h-32 flex-col gap-1.5 overflow-y-auto">
-            {selectedMeetings.map((meeting) => (
-              <li
-                key={meeting.id}
-                className="flex items-baseline gap-2 text-xs"
-                title={`${meeting.topic} · ${meeting.className}`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`mt-0.5 size-2 shrink-0 rounded-[3px] ${classColor(meeting.className)}`}
-                />
-                <span className="font-semibold tabular-nums">
-                  {new Date(meeting.scheduledAt).toLocaleTimeString("en-GB", {
-                    hour: "numeric",
-                    minute: "2-digit",
-                    hour12: true,
-                  })}
-                </span>
-                <span className="truncate text-stone-600">
-                  {meeting.topic} · {meeting.className}
-                </span>
-              </li>
-            ))}
+          <ul className="mt-2 flex max-h-52 min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain lg:max-h-none">
+            {selectedMeetings.map((meeting) => {
+              const tokens = classColorTokens(meeting.className);
+              const timeLabel = new Date(
+                meeting.scheduledAt,
+              ).toLocaleTimeString("en-GB", {
+                hour: "numeric",
+                minute: "2-digit",
+                hour12: true,
+              });
+              const rowBody = (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className={`w-[3px] shrink-0 self-stretch rounded-full ${tokens.accent}`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-muted-foreground text-[11px] leading-tight font-medium tabular-nums">
+                      {timeLabel}
+                    </p>
+                    <span className="block truncate text-xs font-medium text-foreground">
+                      {meeting.topic} · {meeting.className}
+                    </span>
+                  </div>
+                </>
+              );
+
+              return (
+                <li
+                  key={meeting.id}
+                  title={`${meeting.topic} · ${meeting.className}`}
+                >
+                  {meeting.classCode ? (
+                    <Link
+                      href={`/dashboard/class/${meeting.classCode}`}
+                      className="border-border/70 bg-background hover:bg-muted/60 focus-visible:ring-ring flex items-center gap-2.5 rounded-lg border px-2.5 py-2 transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+                    >
+                      {rowBody}
+                    </Link>
+                  ) : (
+                    <div className="border-border/70 bg-background flex items-center gap-2.5 rounded-lg border px-2.5 py-2">
+                      {rowBody}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

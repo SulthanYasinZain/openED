@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import ScheduleCalendar from "./schedule-calendar";
 import ScheduleGantt, { dayKey } from "./schedule-gantt";
+import ScheduleSection from "./schedule-section";
 
 const meetings = [
   {
@@ -70,12 +71,15 @@ it("limits the weekly schedule to its selected week and returns to today", () =>
   expect(
     screen.getByRole("heading", { name: "This week" }),
   ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Today" })).toBeDisabled();
   expect(screen.getByText("Morning")).toBeInTheDocument();
   expect(screen.queryByText("Next week lesson")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Next week" }));
+  expect(screen.getByRole("button", { name: "Today" })).toBeEnabled();
   expect(screen.getByText("Next week lesson")).toBeInTheDocument();
   expect(screen.queryByText("Morning")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Today" }));
+  expect(screen.getByRole("button", { name: "Today" })).toBeDisabled();
   expect(screen.getByText("Morning")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
   expect(screen.getByText("Nothing scheduled this week.")).toBeInTheDocument();
@@ -99,4 +103,41 @@ it("keeps overlapping meetings in separate lanes", () => {
   expect(first.style.left).not.toBe(second.style.left);
   expect(first.style.width).toBe(second.style.width);
   expect(first.style.width).toContain("50%");
+});
+it("syncs calendar date selection with the weekly schedule and links to class detail", () => {
+  const linkedMeetings = [
+    {
+      ...meetings[1],
+      classCode: "DES101",
+    },
+    {
+      ...meetings[2],
+      classCode: "ROB202",
+    },
+  ];
+  render(<ScheduleSection meetings={linkedMeetings} />);
+  const morningLinks = screen.getAllByRole("link", { name: /Morning/ });
+  expect(morningLinks).toHaveLength(2);
+  for (const link of morningLinks) {
+    expect(link).toHaveAttribute("href", "/dashboard/class/DES101");
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Next month" }));
+  fireEvent.click(screen.getByRole("button", { name: "1, 1 scheduled" }));
+  expect(
+    screen.getByRole("heading", { name: "26 Oct – 1 Nov 2026" }),
+  ).toBeInTheDocument();
+  const nextWeekLinks = screen.getAllByRole("link", {
+    name: /Next week lesson/,
+  });
+  expect(nextWeekLinks).toHaveLength(2);
+  for (const link of nextWeekLinks) {
+    expect(link).toHaveAttribute("href", "/dashboard/class/ROB202");
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
+  expect(
+    screen.getByRole("heading", { name: "This week" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "October 2026" }),
+  ).toBeInTheDocument();
 });

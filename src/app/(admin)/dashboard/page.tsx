@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import ClassesDataTable from "./classes-data-table";
-import ScheduleCalendar from "./schedule-calendar";
-import ScheduleGantt from "./schedule-gantt";
+import ScheduleSection from "./schedule-section";
 
 export default async function DashboardPage() {
   const now = new Date();
@@ -87,8 +86,9 @@ export default async function DashboardPage() {
           id: true,
           topic: true,
           scheduledAt: true,
+          status: true,
           classId: true,
-          class: { select: { name: true } },
+          class: { select: { name: true, code: true } },
         },
       }),
     ]);
@@ -127,15 +127,17 @@ export default async function DashboardPage() {
     id: item.id,
     topic: item.topic,
     className: item.class.name,
+    classCode: item.class.code,
+    status: item.status,
     scheduledAt: item.scheduledAt.toISOString(),
   }));
 
   return (
-    <main className="w-full px-6 py-10 text-[13px] text-stone-900">
+    <main className="w-full px-6 py-10 text-[13px] text-foreground">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="text-muted-foreground mt-1 text-sm tabular-nums">
             {now.toLocaleDateString("en-GB", {
               weekday: "long",
               day: "numeric",
@@ -147,12 +149,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <ScheduleGantt meetings={meetings} />
-        </div>
-        <ScheduleCalendar meetings={meetings} />
-      </div>
+      <ScheduleSection meetings={meetings} />
 
       <div className="mt-10">
         <h2 className="text-lg font-semibold tracking-tight">
