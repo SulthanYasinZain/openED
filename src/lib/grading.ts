@@ -5,19 +5,19 @@ export const gradeCategories = [
     key: "programming",
     label: "Programming",
     description: "Logic, implementation, and technical quality",
-    color: "bg-[#5579c6]",
+    color: "bg-blue-600 dark:bg-blue-500",
   },
   {
     key: "creativity",
     label: "Creativity",
     description: "Originality, exploration, and problem solving",
-    color: "bg-[#8563b8]",
+    color: "bg-violet-600 dark:bg-violet-500",
   },
   {
     key: "design",
     label: "Design",
     description: "Visual craft, usability, and presentation",
-    color: "bg-[#d28d41]",
+    color: "bg-amber-700 dark:bg-amber-600",
   },
 ] as const;
 

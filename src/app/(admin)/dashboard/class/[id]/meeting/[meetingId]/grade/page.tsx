@@ -67,7 +67,7 @@ export default async function GradePage({
   });
 
   return (
-    <main className="w-full px-6 py-10 text-[13px] text-stone-900">
+    <main className="w-full px-6 py-10 text-[13px] text-foreground">
       <div className="flex items-center gap-0.5">
         <BackForwardButtons />
         <Breadcrumb>
@@ -93,6 +93,7 @@ export default async function GradePage({
                     icon={BookOpen01Icon}
                     size={12}
                     strokeWidth={2}
+                    aria-hidden="true"
                   />
                   Grade students
                 </span>

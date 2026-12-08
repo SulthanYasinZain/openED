@@ -80,9 +80,7 @@ it("saves only edited students and sends a cleared score as null", async () => {
     screen.getByRole("spinbutton", { name: "Ada Lovelace Programming score" }),
   );
   await user.click(screen.getByRole("button", { name: "Save grades" }));
-  expect(
-    await screen.findByText("Grades saved successfully."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Grades saved.")).toBeInTheDocument();
   expect(save).toHaveBeenCalledWith({
     classCode: "ABC123",
     meetingId: 7,
@@ -120,12 +118,12 @@ it("filters students by name or email without losing edits", async () => {
     { target: { value: "0" } },
   );
   await user.type(
-    screen.getByRole("textbox", { name: "Search students" }),
+    screen.getByRole("searchbox", { name: "Search students" }),
     "grace@",
   );
   expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
   expect(screen.getByText("Grace Hopper")).toBeInTheDocument();
-  await user.clear(screen.getByRole("textbox", { name: "Search students" }));
+  await user.clear(screen.getByRole("searchbox", { name: "Search students" }));
   expect(
     screen.getByRole("spinbutton", { name: "Ada Lovelace Programming score" }),
   ).toHaveValue(0);
@@ -157,4 +155,15 @@ it("keeps drafts after a rejected save so the user can retry", async () => {
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Save grades" })).toBeEnabled(),
   );
+});
+it("offers a clear filters action when search matches no students", () => {
+  render(<GradeStudents {...props} />);
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search students" }), {
+    target: { value: "nobody" },
+  });
+  expect(
+    screen.getByText("No students match your search or filter."),
+  ).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+  expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
 });

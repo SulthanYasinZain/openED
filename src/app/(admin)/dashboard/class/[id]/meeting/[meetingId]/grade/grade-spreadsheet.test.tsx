@@ -185,6 +185,25 @@ it("discards a canceled fill gesture", () => {
   fireEvent(handle, new MouseEvent("pointerup", { bubbles: true }));
   expect(onFill).not.toHaveBeenCalled();
 });
+it("fills remaining categories in the active row via Fill row", () => {
+  render(<GradeSpreadsheet rows={rows} disabled={false} onFill={onFill} />);
+  act(() => score("Ada", "Programming").focus());
+  fireEvent.click(screen.getByRole("button", { name: "Fill row" }));
+  expect(onFill.mock.calls).toEqual([
+    [[3], "creativity", "80"],
+    [[3], "design", "80"],
+  ]);
+});
+it("clears active selection when focus leaves the spreadsheet", () => {
+  render(<GradeSpreadsheet rows={rows} disabled={false} onFill={onFill} />);
+  act(() => score("Ada", "Programming").focus());
+  expect(screen.getByRole("button", { name: "Fill row" })).toBeEnabled();
+  fireEvent.blur(score("Ada", "Programming"), {
+    relatedTarget: document.body,
+  });
+  expect(screen.getByRole("button", { name: "Fill row" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Fill down" })).toBeDisabled();
+});
 it("disables editing and fill controls while saving", () => {
   render(<GradeSpreadsheet rows={rows} disabled onFill={onFill} />);
   expect(score("Ada", "Programming")).toBeDisabled();

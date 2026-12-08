@@ -9,14 +9,14 @@ interface PageProps {
 export default async function CreatePage({ params }: PageProps) {
   const { id: code } = await params;
 
-  const classData = await prisma.class.findUnique({
-    where: { code },
-    select: { id: true },
+  const classData = await prisma.class.findFirst({
+    where: { code, isDeleted: false },
+    select: { id: true, name: true },
   });
 
   if (!classData) {
     notFound();
   }
 
-  return <CreateMeetingForm classCode={code} />;
+  return <CreateMeetingForm classCode={code} className={classData.name} />;
 }

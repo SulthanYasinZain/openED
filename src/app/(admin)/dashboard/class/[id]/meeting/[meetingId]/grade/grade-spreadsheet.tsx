@@ -29,6 +29,7 @@ export default function GradeSpreadsheet({
   rows,
   disabled,
   onFill,
+  onClearFilters,
 }: {
   rows: SpreadsheetRow[];
   disabled: boolean;
@@ -37,8 +38,9 @@ export default function GradeSpreadsheet({
     category: GradeCategory,
     value: string,
   ) => void;
+  onClearFilters?: () => void;
 }) {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState<Cell | null>(null);
   const [fill, setFill] = useState<Fill | null>(null);
   const drag = useRef<Fill | null>(null);
@@ -67,9 +69,15 @@ export default function GradeSpreadsheet({
   }
 
   return (
-    <div
+    <section
       ref={root}
-      className="border-border mt-5 overflow-hidden rounded-xl border"
+      aria-label="Grade spreadsheet"
+      onBlur={(event) => {
+        if (!root.current?.contains(event.relatedTarget as Node | null)) {
+          setActive(null);
+        }
+      }}
+      className="border-border bg-card mt-5 overflow-hidden rounded-xl border"
     >
       <div className="bg-muted/40 flex flex-wrap items-center justify-between gap-3 border-b px-3 py-2">
         <div className="flex items-center gap-3 text-xs">
@@ -84,26 +92,48 @@ export default function GradeSpreadsheet({
               : "Select a score to start editing"}
           </span>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={
-            disabled || !selected || !active || activeRow >= rows.length - 1
-          }
-          onClick={() => {
-            if (selected && active && category)
-              onFill(
-                rows.slice(activeRow + 1).map((row) => row.studentId),
-                category.key,
-                selected[category.key],
-              );
-          }}
-        >
-          Fill down
-        </Button>
+        <div className="flex items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={disabled || !selected || !active || !category}
+            onClick={() => {
+              if (!selected || !category) return;
+              for (const item of gradeCategories) {
+                if (item.key !== category.key) {
+                  onFill(
+                    [selected.studentId],
+                    item.key,
+                    selected[category.key],
+                  );
+                }
+              }
+            }}
+          >
+            Fill row
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={
+              disabled || !selected || !active || activeRow >= rows.length - 1
+            }
+            onClick={() => {
+              if (selected && active && category)
+                onFill(
+                  rows.slice(activeRow + 1).map((row) => row.studentId),
+                  category.key,
+                  selected[category.key],
+                );
+            }}
+          >
+            Fill down
+          </Button>
+        </div>
       </div>
-      <div className="max-h-[65vh] overflow-auto">
+      <div className="max-h-[65dvh] overflow-auto overscroll-contain scroll-pt-11">
         <table className="w-full min-w-[800px] border-collapse text-xs">
           <thead className="bg-muted sticky top-0 z-10">
             <tr>
@@ -146,10 +176,7 @@ export default function GradeSpreadsheet({
                   {rowIndex + 1}
                 </th>
                 <td className="border-r border-b px-4 py-3">
-                  <span
-                    className="block max-w-64 truncate font-medium"
-                    title={row.name}
-                  >
+                  <span className="block max-w-64 break-words font-medium text-foreground">
                     {row.name}
                   </span>
                 </td>
@@ -197,7 +224,7 @@ export default function GradeSpreadsheet({
                         disabled={disabled}
                         aria-label={`${row.name} ${label} score out of 100`}
                         data-grade-input={`${rowIndex}-${column}`}
-                        className="h-11 w-full min-w-0 bg-transparent px-3 text-right tabular-nums outline-none placeholder:text-muted-foreground disabled:opacity-50"
+                        className="focus-visible:outline-primary h-11 w-full min-w-0 bg-transparent px-3 text-right text-base tabular-nums placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50 md:text-xs"
                         onFocus={() =>
                           setActive({ studentId: row.studentId, column })
                         }
@@ -293,7 +320,18 @@ export default function GradeSpreadsheet({
                   colSpan={6}
                   className="text-muted-foreground p-12 text-center"
                 >
-                  No students match your search or filter.
+                  <p>No students match your search or filter.</p>
+                  {onClearFilters && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={onClearFilters}
+                    >
+                      Clear filters
+                    </Button>
+                  )}
                 </td>
               </tr>
             )}
@@ -301,11 +339,11 @@ export default function GradeSpreadsheet({
         </table>
       </div>
       <p className="text-muted-foreground bg-muted/20 px-3 py-2 text-xs">
-        Scores are out of 100. Drag the blue cell handle horizontally,
-        vertically, or diagonally to copy a score across the highlighted range.
-        Use ↑ / ↓ or Enter to move; Tab to move across. Fill affects visible
-        students only; final averages stay calculated and read-only.
+        Scores are out of 100. Drag the blue cell handle or use Fill down / Fill
+        row to copy scores. Use ↑ / ↓ or Enter to move; Tab to move across. Fill
+        affects visible students only; final averages stay calculated and
+        read-only.
       </p>
-    </div>
+    </section>
   );
 }

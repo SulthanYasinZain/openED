@@ -1,8 +1,12 @@
 "use client";
 
-import { Calendar01Icon, Search01Icon } from "@hugeicons/core-free-icons";
+import {
+  Calendar01Icon,
+  Cancel01Icon,
+  Search01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { saveMeetingAttendanceAction } from "@/app/actions/attendance";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -72,6 +76,15 @@ export default function MarkAttendance({
   );
   const unmarked = drafts.filter((row) => row.status === null).length;
 
+  useEffect(() => {
+    if (changed.length === 0) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [changed.length]);
+
   function updateStudent(
     studentId: number,
     values: Partial<Pick<AttendanceStudent, "status" | "note">>,
@@ -119,9 +132,9 @@ export default function MarkAttendance({
           return;
         }
         setSaved(drafts.map((row) => ({ ...row })));
-        setMessage("Attendance saved successfully.");
+        setMessage("Attendance saved.");
       } catch {
-        setError("Unable to save attendance. Please try again.");
+        setError("Unable to save attendance. Try again.");
       }
     });
   }
@@ -138,25 +151,41 @@ export default function MarkAttendance({
           <h1 className="text-2xl font-semibold tracking-tight">
             Mark attendance
           </h1>
-          <p className="text-muted-foreground mt-2 text-sm">
+          <p className="text-muted-foreground mt-1.5 text-sm">
             Record student presence for{" "}
             <span className="text-foreground font-medium">{topic}</span>.
           </p>
+          <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+              <HugeiconsIcon
+                icon={Calendar01Icon}
+                size={14}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className="text-muted-foreground"
+              />
+              <time dateTime={scheduledAt}>{dateLabel}</time>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {timeLabel} · {className}
+            </span>
+          </div>
         </div>
         <Button
           type="submit"
           disabled={pending || changed.length === 0}
           className="shrink-0"
         >
-          {pending ? "Saving..." : "Save attendance"}
+          {pending ? "Saving…" : "Save attendance"}
         </Button>
       </div>
 
-      <dl className="border-border mt-6 grid grid-cols-2 divide-x overflow-hidden rounded-xl border sm:grid-cols-4">
+      <dl className="border-border bg-card mt-6 grid grid-cols-2 overflow-hidden rounded-xl border sm:grid-cols-4">
         {attendanceOptions.map((option) => (
           <div
             key={option.value}
-            className="flex items-center justify-between gap-4 px-4 py-4"
+            className="border-border flex items-center justify-between gap-4 border-b px-4 py-3.5 odd:border-r sm:border-b-0 sm:border-r sm:last:border-r-0 [&:nth-last-child(-n+2)]:border-b-0"
           >
             <dt className="text-muted-foreground inline-flex items-center gap-2 text-xs">
               <span
@@ -165,29 +194,45 @@ export default function MarkAttendance({
               />
               {option.label}
             </dt>
-            <dd className="font-semibold tabular-nums">
+            <dd className="text-base font-semibold tabular-nums text-foreground">
               {drafts.filter((row) => row.status === option.value).length}
             </dd>
           </div>
         ))}
       </dl>
 
-      <div className="border-border bg-muted/30 mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border px-4 py-4">
-        <div className="flex items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative w-full sm:max-w-xs">
           <HugeiconsIcon
-            icon={Calendar01Icon}
-            size={18}
-            strokeWidth={1.7}
+            icon={Search01Icon}
+            size={15}
+            strokeWidth={1.8}
             aria-hidden="true"
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
           />
-          <div>
-            <p className="text-xs font-semibold">
-              <time dateTime={scheduledAt}>{dateLabel}</time>
-            </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {timeLabel} · {className}
-            </p>
-          </div>
+          <Input
+            type="search"
+            aria-label="Search students"
+            placeholder="Search students…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="pr-8 pl-9 text-base md:text-sm"
+          />
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch("")}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <HugeiconsIcon
+                icon={Cancel01Icon}
+                size={12}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </div>
         <Button
           type="button"
@@ -204,35 +249,17 @@ export default function MarkAttendance({
         </Button>
       </div>
 
-      <div className="mt-4 border-b pb-4">
-        <div className="relative w-full max-w-sm">
-          <HugeiconsIcon
-            icon={Search01Icon}
-            size={16}
-            strokeWidth={1.8}
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
-          />
-          <Input
-            aria-label="Search students"
-            placeholder="Search students..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="pl-9"
-          />
-        </div>
-      </div>
-
-      <div className="border-border mt-5 overflow-hidden rounded-xl border">
+      <div className="border-border bg-card mt-4 overflow-hidden rounded-xl border">
         <Table className="min-w-[680px]">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-[25%] px-4 py-3 text-xs font-normal">
+              <TableHead className="w-[26%] px-4 py-3 text-xs font-medium">
                 Student
               </TableHead>
-              <TableHead className="px-4 py-3 text-xs font-normal">
+              <TableHead className="px-4 py-3 text-xs font-medium">
                 Attendance status
               </TableHead>
-              <TableHead className="w-[28%] px-4 py-3 text-xs font-normal">
+              <TableHead className="w-[28%] px-4 py-3 text-xs font-medium">
                 Note
               </TableHead>
             </TableRow>
@@ -240,17 +267,14 @@ export default function MarkAttendance({
           <TableBody>
             {visibleStudents.map((student) => (
               <TableRow key={student.studentId}>
-                <TableCell className="px-4 py-3">
-                  <span className="inline-flex items-center gap-3">
-                    <Avatar className="size-8">
-                      <AvatarFallback className="bg-blue-50 text-[10px] font-medium text-blue-700">
+                <TableCell className="px-4 py-3 whitespace-normal">
+                  <span className="inline-flex min-w-0 items-center gap-3">
+                    <Avatar className="size-8 shrink-0">
+                      <AvatarFallback className="bg-blue-50 text-xs font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                         {initials(student.name)}
                       </AvatarFallback>
                     </Avatar>
-                    <span
-                      className="max-w-48 truncate font-medium"
-                      title={student.name}
-                    >
+                    <span className="min-w-0 break-words font-medium text-foreground">
                       {student.name}
                     </span>
                   </span>
@@ -288,7 +312,7 @@ export default function MarkAttendance({
                 <TableCell className="px-4 py-3">
                   <Input
                     aria-label={`Note for ${student.name}`}
-                    placeholder="Add a note..."
+                    placeholder="Add a note…"
                     value={student.note}
                     maxLength={500}
                     disabled={pending}
@@ -297,7 +321,7 @@ export default function MarkAttendance({
                         note: event.target.value,
                       })
                     }
-                    className="h-8 w-full min-w-32 border-transparent bg-muted/40 text-xs shadow-none hover:border-input focus-visible:bg-background"
+                    className="h-8 w-full min-w-32 border-transparent bg-muted/40 text-base shadow-none hover:border-input focus-visible:bg-background md:text-xs"
                   />
                 </TableCell>
               </TableRow>
@@ -306,18 +330,31 @@ export default function MarkAttendance({
               <TableRow>
                 <TableCell
                   colSpan={3}
-                  className="text-muted-foreground py-12 text-center"
+                  className="text-muted-foreground py-12 text-center whitespace-normal"
                 >
-                  {students.length === 0
-                    ? "No students enrolled in this class yet."
-                    : "No students match your search."}
+                  <p>
+                    {students.length === 0
+                      ? "No students enrolled in this class yet."
+                      : "No students match your search."}
+                  </p>
+                  {students.length > 0 && search && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => setSearch("")}
+                    >
+                      Clear search
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </div>
-      <p className="text-muted-foreground mt-4 text-xs">
+      <p className="text-muted-foreground mt-4 text-xs tabular-nums">
         {visibleStudents.length} of {students.length} students · {unmarked}{" "}
         unmarked{changed.length > 0 ? ` · ${changed.length} unsaved` : ""}
       </p>
@@ -326,7 +363,9 @@ export default function MarkAttendance({
           {error}
         </p>
       )}
-      <output className="mt-3 block text-sm text-emerald-700">{message}</output>
+      <output className="mt-3 block text-sm text-emerald-700 dark:text-emerald-400">
+        {message}
+      </output>
     </form>
   );
 }

@@ -99,7 +99,7 @@ it("searches case-insensitively by student email", async () => {
   const user = userEvent.setup();
   render(<MarkAttendance {...props} />);
   await user.type(
-    screen.getByRole("textbox", { name: "Search students" }),
+    screen.getByRole("searchbox", { name: "Search students" }),
     "GRACE@",
   );
   expect(screen.getByText("Grace Hopper")).toBeInTheDocument();
@@ -110,7 +110,7 @@ it("marks the entire class present even while search hides some students, preser
   const user = userEvent.setup();
   render(<MarkAttendance {...props} />);
   await user.type(
-    screen.getByRole("textbox", { name: "Search students" }),
+    screen.getByRole("searchbox", { name: "Search students" }),
     "Ada",
   );
   await user.click(screen.getByRole("button", { name: "Mark all present" }));
@@ -118,9 +118,7 @@ it("marks the entire class present even while search hides some students, preser
     screen.getByText("Present", { selector: "dt" }).nextElementSibling,
   ).toHaveTextContent("3");
   await user.click(screen.getByRole("button", { name: "Save attendance" }));
-  expect(
-    await screen.findByText("Attendance saved successfully."),
-  ).toBeInTheDocument();
+  expect(await screen.findByText("Attendance saved.")).toBeInTheDocument();
   expect(save).toHaveBeenCalledWith({
     classCode: "ABC123",
     meetingId: 7,
@@ -144,7 +142,7 @@ it("saves only the edited student's status and note", async () => {
     "Family event",
   );
   await user.click(screen.getByRole("button", { name: "Save attendance" }));
-  await screen.findByText("Attendance saved successfully.");
+  await screen.findByText("Attendance saved.");
   expect(save).toHaveBeenCalledTimes(1);
   expect(save).toHaveBeenCalledWith({
     classCode: "ABC123",
@@ -189,7 +187,7 @@ it("keeps unsaved edits when the server rejects a save and permits retry", async
     ).toBeEnabled(),
   );
   await user.click(screen.getByRole("button", { name: "Save attendance" }));
-  await screen.findByText("Attendance saved successfully.");
+  await screen.findByText("Attendance saved.");
   expect(save).toHaveBeenCalledTimes(2);
   await waitFor(() =>
     expect(
@@ -224,7 +222,7 @@ it("disables editing and duplicate submissions while saving", async () => {
   render(<MarkAttendance {...props} />);
   await user.click(statusButton("Ada Lovelace", "Late"));
   await user.click(screen.getByRole("button", { name: "Save attendance" }));
-  expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
   expect(statusButton("Ada Lovelace", "Present")).toBeDisabled();
   expect(
     screen.getByRole("textbox", { name: "Note for Ada Lovelace" }),
@@ -236,18 +234,20 @@ it("disables editing and duplicate submissions while saving", async () => {
   await act(async () => {
     finish?.({ success: true });
   });
-  expect(
-    screen.getByText("Attendance saved successfully."),
-  ).toBeInTheDocument();
+  expect(screen.getByText("Attendance saved.")).toBeInTheDocument();
 });
-it("shows a helpful no-search-results state", () => {
+it("shows a helpful no-search-results state with a clear action", () => {
   render(<MarkAttendance {...props} />);
-  fireEvent.change(screen.getByRole("textbox", { name: "Search students" }), {
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search students" }), {
     target: { value: "unknown" },
   });
   expect(
     screen.getByText("No students match your search."),
   ).toBeInTheDocument();
+  const clearButtons = screen.getAllByRole("button", { name: "Clear search" });
+  expect(clearButtons).toHaveLength(2);
+  fireEvent.click(clearButtons[1]);
+  expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
 });
 it("handles a class with no enrolled students", () => {
   render(<MarkAttendance {...props} students={[]} />);

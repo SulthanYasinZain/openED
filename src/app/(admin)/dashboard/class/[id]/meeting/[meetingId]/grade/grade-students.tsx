@@ -2,13 +2,14 @@
 
 import {
   BookOpen01Icon,
+  Cancel01Icon,
   GridIcon,
   ListViewIcon,
   Search01Icon,
   SlidersHorizontalIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { saveMeetingGradesAction } from "@/app/actions/grade";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,7 @@ export default function GradeStudents({
     const original = savedById.get(draft.studentId);
     return gradeCategories.some(({ key }) => draft[key] !== original?.[key]);
   });
+  const hasFilters = search !== "" || filter !== "all";
   const visibleStudents = students.filter((student) => {
     const matchesSearch = `${student.name} ${student.email}`
       .toLowerCase()
@@ -96,6 +98,20 @@ export default function GradeStudents({
       (filter === "all" || (filter === "graded" ? complete : !complete))
     );
   });
+
+  useEffect(() => {
+    if (changed.length === 0) return;
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [changed.length]);
+
+  function clearFilters() {
+    setSearch("");
+    setFilter("all");
+  }
 
   function updateScore(
     studentId: number,
@@ -144,9 +160,9 @@ export default function GradeStudents({
           return;
         }
         setSaved(drafts.map((draft) => ({ ...draft })));
-        setMessage("Grades saved successfully.");
+        setMessage("Grades saved.");
       } catch {
-        setError("Unable to save grades. Please try again.");
+        setError("Unable to save grades. Try again.");
       }
     });
   }
@@ -174,7 +190,7 @@ export default function GradeStudents({
           disabled={pending || changed.length === 0}
           className="shrink-0"
         >
-          {pending ? "Saving..." : "Save grades"}
+          {pending ? "Saving…" : "Save grades"}
         </Button>
       </div>
 
@@ -215,15 +231,13 @@ export default function GradeStudents({
                 <h2 className="text-xs font-medium lg:text-sm">
                   {category.label}
                 </h2>
-                <p className="text-muted-foreground mt-1 max-w-40 text-[10px] leading-relaxed lg:text-xs">
+                <p className="text-muted-foreground mt-1 max-w-44 text-xs leading-relaxed">
                   {category.description}
                 </p>
               </div>
               <div className="border-border shrink-0 border-l pl-3 text-center lg:pl-4">
                 <p className="text-xl font-semibold tabular-nums">{average}</p>
-                <p className="text-muted-foreground mt-1 text-[10px]">
-                  Average
-                </p>
+                <p className="text-muted-foreground mt-1 text-xs">Average</p>
               </div>
             </section>
           );
@@ -237,13 +251,14 @@ export default function GradeStudents({
         }}
         className="mt-8 gap-0"
       >
-        <div className="border-border flex flex-wrap items-center gap-1 border-t pt-2.5">
+        <div className="border-border flex flex-wrap items-center gap-2 border-t pt-2.5">
           <TabsList variant="line" aria-label="Grade view">
             <TabsTrigger value="form">
               <HugeiconsIcon
                 icon={ListViewIcon}
                 strokeWidth={2}
                 data-icon="inline-start"
+                aria-hidden="true"
               />
               Form
             </TabsTrigger>
@@ -252,6 +267,7 @@ export default function GradeStudents({
                 icon={GridIcon}
                 strokeWidth={2}
                 data-icon="inline-start"
+                aria-hidden="true"
               />
               Spreadsheet
             </TabsTrigger>
@@ -260,23 +276,44 @@ export default function GradeStudents({
             <div className="relative w-48 sm:w-56">
               <HugeiconsIcon
                 icon={Search01Icon}
-                size={16}
+                size={15}
                 strokeWidth={1.8}
+                aria-hidden="true"
                 className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
               />
               <Input
+                type="search"
                 aria-label="Search students"
-                placeholder="Search students..."
+                placeholder="Search students…"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                className="h-8 pl-9"
+                className="h-8 pr-8 pl-9 text-base md:text-sm"
               />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearch("")}
+                  className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    size={12}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={<Button type="button" variant="ghost" size="sm" />}
               >
-                <HugeiconsIcon icon={SlidersHorizontalIcon} strokeWidth={1.8} />
+                <HugeiconsIcon
+                  icon={SlidersHorizontalIcon}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
                 {filter === "all"
                   ? "Filter"
                   : filter === "graded"
@@ -314,20 +351,21 @@ export default function GradeStudents({
             }))}
             disabled={pending}
             onFill={fillScores}
+            onClearFilters={hasFilters ? clearFilters : undefined}
           />
         </TabsContent>
         <TabsContent value="form">
-          <div className="border-border mt-5 overflow-hidden rounded-xl border">
+          <div className="border-border bg-card mt-5 overflow-hidden rounded-xl border">
             <Table className="min-w-[760px]">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="w-[28%] px-4 py-3 text-xs font-normal">
+                  <TableHead className="w-[28%] px-4 py-3 text-xs font-medium">
                     Student
                   </TableHead>
                   {gradeColumns.map(({ key, label }) => (
                     <TableHead
                       key={key}
-                      className="px-4 py-3 text-xs font-normal"
+                      className="px-4 py-3 text-xs font-medium"
                     >
                       {label}
                     </TableHead>
@@ -339,17 +377,14 @@ export default function GradeStudents({
                   const draft = draftById.get(student.studentId);
                   return (
                     <TableRow key={student.studentId}>
-                      <TableCell className="px-4 py-3">
-                        <span className="inline-flex items-center gap-3">
-                          <Avatar className="size-8">
-                            <AvatarFallback className="bg-blue-50 text-[10px] font-medium text-blue-700">
+                      <TableCell className="px-4 py-3 whitespace-normal">
+                        <span className="inline-flex min-w-0 items-center gap-3">
+                          <Avatar className="size-8 shrink-0">
+                            <AvatarFallback className="bg-blue-50 text-xs font-medium text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
                               {initials(student.name)}
                             </AvatarFallback>
                           </Avatar>
-                          <span
-                            className="max-w-52 truncate font-medium"
-                            title={student.name}
-                          >
+                          <span className="min-w-0 break-words font-medium text-foreground">
                             {student.name}
                           </span>
                         </span>
@@ -366,7 +401,7 @@ export default function GradeStudents({
                                   ? calculatedGradeAverage(draft) || "—"
                                   : "—"}
                               </output>
-                              <span className="text-muted-foreground text-[10px]">
+                              <span className="text-muted-foreground text-xs">
                                 /100
                               </span>
                             </span>
@@ -390,9 +425,9 @@ export default function GradeStudents({
                                   )
                                 }
                                 aria-label={`${student.name} ${label} score`}
-                                className="h-8 w-[4.5rem] rounded-md px-2 text-xs font-medium tabular-nums placeholder:text-muted-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                                className="h-8 w-[4.5rem] rounded-md px-2 text-base font-medium tabular-nums placeholder:text-muted-foreground md:text-xs [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                               />
-                              <span className="text-muted-foreground text-[10px]">
+                              <span className="text-muted-foreground text-xs">
                                 /100
                               </span>
                             </span>
@@ -406,11 +441,24 @@ export default function GradeStudents({
                   <TableRow>
                     <TableCell
                       colSpan={5}
-                      className="text-muted-foreground py-12 text-center"
+                      className="text-muted-foreground py-12 text-center whitespace-normal"
                     >
-                      {students.length === 0
-                        ? "No students enrolled in this class yet."
-                        : "No students match your search or filter."}
+                      <p>
+                        {students.length === 0
+                          ? "No students enrolled in this class yet."
+                          : "No students match your search or filter."}
+                      </p>
+                      {students.length > 0 && hasFilters && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-3"
+                          onClick={clearFilters}
+                        >
+                          Clear filters
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 )}
@@ -425,7 +473,7 @@ export default function GradeStudents({
       </p>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <p className="text-muted-foreground">
+        <p className="text-muted-foreground tabular-nums">
           {visibleStudents.length} of {students.length} students
           {changed.length > 0
             ? ` · ${changed.length} unsaved ${changed.length === 1 ? "student" : "students"}`
@@ -437,7 +485,9 @@ export default function GradeStudents({
           {error}
         </p>
       )}
-      <output className="mt-3 block text-sm text-emerald-700">{message}</output>
+      <output className="mt-3 block text-sm text-emerald-700 dark:text-emerald-400">
+        {message}
+      </output>
     </form>
   );
 }

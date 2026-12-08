@@ -69,7 +69,7 @@ export default async function AttendancePage({
   });
 
   return (
-    <main className="w-full px-6 py-10 text-[13px] text-stone-900">
+    <main className="w-full px-6 py-10 text-[13px] text-foreground">
       <div className="flex items-center gap-0.5">
         <BackForwardButtons />
         <Breadcrumb>
@@ -91,7 +91,12 @@ export default async function AttendancePage({
             <BreadcrumbItem>
               <BreadcrumbPage>
                 <span className="inline-flex items-center gap-1.5">
-                  <HugeiconsIcon icon={UserIcon} size={12} strokeWidth={2} />
+                  <HugeiconsIcon
+                    icon={UserIcon}
+                    size={12}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                   Attendance
                 </span>
               </BreadcrumbPage>
