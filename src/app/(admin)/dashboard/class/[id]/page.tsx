@@ -83,6 +83,8 @@ export default async function ClassDetailPage({ params }: PageProps) {
             select: {
               attendances: { where: { isDeleted: false } },
               grades: true,
+              homework: { where: { isDeleted: false } },
+              quizzes: { where: { isDeleted: false } },
             },
           },
         },
@@ -219,6 +221,8 @@ export default async function ClassDetailPage({ params }: PageProps) {
             status: meeting.status,
             attendanceCount: meeting._count.attendances,
             gradeCount: meeting._count.grades,
+            assignmentCount: meeting._count.homework,
+            quizCount: meeting._count.quizzes,
           }))}
         />
       </section>

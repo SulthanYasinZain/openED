@@ -11,7 +11,9 @@ import {
   MoreHorizontalIcon,
   PencilEdit01Icon,
   PlusSignIcon,
+  Quiz02Icon,
   Search01Icon,
+  Task01Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -52,6 +54,8 @@ export interface MeetingListItem {
   status: MeetingStatus;
   attendanceCount: number;
   gradeCount: number;
+  assignmentCount?: number;
+  quizCount?: number;
 }
 
 const MEETING_DURATION_MS = 60 * 60 * 1000;
@@ -412,6 +416,30 @@ export default function MeetingList({
                           </span>
                         </>
                       )}
+                      {(meeting.assignmentCount ?? 0) > 0 && (
+                        <>
+                          <span aria-hidden="true" className="text-border">
+                            ·
+                          </span>
+                          <span>
+                            {meeting.assignmentCount}{" "}
+                            {meeting.assignmentCount === 1
+                              ? "assignment"
+                              : "assignments"}
+                          </span>
+                        </>
+                      )}
+                      {(meeting.quizCount ?? 0) > 0 && (
+                        <>
+                          <span aria-hidden="true" className="text-border">
+                            ·
+                          </span>
+                          <span>
+                            {meeting.quizCount}{" "}
+                            {meeting.quizCount === 1 ? "quiz" : "quizzes"}
+                          </span>
+                        </>
+                      )}
                     </div>
 
                     {meeting.description && (
@@ -481,6 +509,42 @@ export default function MeetingList({
                       aria-hidden="true"
                     />
                     Grade
+                  </Link>
+                  <Link
+                    href={`/dashboard/class/${classCode}/meeting/${meeting.id}/assignments`}
+                    className={cn(
+                      buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                      }),
+                      "shadow-2xs",
+                    )}
+                  >
+                    <HugeiconsIcon
+                      icon={Task01Icon}
+                      strokeWidth={1.75}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    Assignments
+                  </Link>
+                  <Link
+                    href={`/dashboard/class/${classCode}/meeting/${meeting.id}/quizzes`}
+                    className={cn(
+                      buttonVariants({
+                        variant: "outline",
+                        size: "sm",
+                      }),
+                      "shadow-2xs",
+                    )}
+                  >
+                    <HugeiconsIcon
+                      icon={Quiz02Icon}
+                      strokeWidth={1.75}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    Quizzes
                   </Link>
                   {meeting.fileUrl && (
                     <a

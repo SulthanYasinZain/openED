@@ -57,6 +57,8 @@ const sampleMeetings: MeetingListItem[] = [
     status: "UPCOMING",
     attendanceCount: 8,
     gradeCount: 5,
+    assignmentCount: 2,
+    quizCount: 1,
   },
   {
     id: 2,
@@ -146,7 +148,7 @@ describe("MeetingList", () => {
     ).toHaveAttribute("href", "/dashboard/class/QDOBAS/create");
   });
 
-  it("renders clickable bordered action buttons for Attendance, Grade, and PDF", () => {
+  it("renders clickable bordered action buttons for Attendance, Grade, Assignments, Quizzes, and PDF", () => {
     render(
       <MeetingList
         meetings={[sampleMeetings[0]]}
@@ -155,11 +157,27 @@ describe("MeetingList", () => {
       />,
     );
 
-    for (const label of ["Attendance", "Grade", "PDF"]) {
+    for (const label of [
+      "Attendance",
+      "Grade",
+      "Assignments",
+      "Quizzes",
+      "PDF",
+    ]) {
       const link = screen.getByRole("link", { name: label });
       expect(link.className).toContain("border-border");
       expect(link.className).not.toContain("border-transparent");
     }
+    expect(screen.getByRole("link", { name: "Assignments" })).toHaveAttribute(
+      "href",
+      "/dashboard/class/QDOBAS/meeting/1/assignments",
+    );
+    expect(screen.getByRole("link", { name: "Quizzes" })).toHaveAttribute(
+      "href",
+      "/dashboard/class/QDOBAS/meeting/1/quizzes",
+    );
+    expect(screen.getByText("2 assignments")).toBeInTheDocument();
+    expect(screen.getByText("1 quiz")).toBeInTheDocument();
   });
 
   it("filters meetings by live status and search query and toggles notes", () => {

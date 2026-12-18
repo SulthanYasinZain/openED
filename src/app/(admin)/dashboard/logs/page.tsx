@@ -55,6 +55,8 @@ const ENTITY_LABEL: Record<string, string> = {
   School: "school",
   LearningMaterial: "material",
   ClassTeacher: "mentor assignment",
+  Homework: "assignment",
+  Quiz: "quiz",
 };
 
 function first(value: string | string[] | undefined): string {
